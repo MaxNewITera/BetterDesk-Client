@@ -42,6 +42,8 @@ jobs:
       upload-tag: support-${{ inputs.generation_id }}
       support-config-b64: ${{ inputs.config_b64 }}
       source-ref: ${{ inputs.client_commit }}
+      build-macos: false
+      build-linux: false
     secrets: inherit
 
   package:
@@ -54,27 +56,6 @@ jobs:
           pattern: desktop-rustdesk-unsigned-windows-*
           path: raw/windows
           merge-multiple: false
-
-      - name: Download macOS builds
-        uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-betterdesk-unsigned-macos-*
-          path: raw/macos
-          merge-multiple: false
-
-      - name: Download Linux x86_64 build
-        uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-betterdesk-*-x86_64.deb
-          path: raw/linux-x86_64
-          merge-multiple: true
-
-      - name: Download Linux aarch64 build
-        uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-betterdesk-*-aarch64.deb
-          path: raw/linux-aarch64
-          merge-multiple: true
 
       - name: Package embedded Support artifacts
         shell: bash
@@ -98,30 +79,6 @@ jobs:
               exit 1
             fi
             (cd stage && zip -qr "../out/betterdesk-support-${GENERATION_ID}-windows-${arch}.zip" "windows-${arch}")
-          done
-
-          for arch in x86_64 aarch64; do
-            archive="$(find "raw/macos" -type f -name "*-${arch}-app.tar.gz" -print -quit)"
-            test -n "${archive}"
-            mkdir -p "stage/macos-${arch}"
-            tar -xzf "${archive}" -C "stage/macos-${arch}"
-            if find "stage/macos-${arch}" -iname custom.txt -o -name .custom-txt-here | grep -q .; then
-              echo "External config found in macOS artifact" >&2
-              exit 1
-            fi
-            tar -C stage -czf "out/betterdesk-support-${GENERATION_ID}-macos-${arch}.tar.gz" "macos-${arch}"
-          done
-
-          for arch in x86_64 aarch64; do
-            deb="$(find "raw/linux-${arch}" -type f -name '*.deb' -print -quit)"
-            test -n "${deb}"
-            mkdir -p "stage/linux-${arch}/root"
-            dpkg-deb -x "${deb}" "stage/linux-${arch}/root"
-            if find "stage/linux-${arch}" -iname custom.txt -o -name .custom-txt-here | grep -q .; then
-              echo "External config found in Linux artifact" >&2
-              exit 1
-            fi
-            tar -C "stage/linux-${arch}" -czf "out/betterdesk-support-${GENERATION_ID}-linux-${arch}.tar.gz" root
           done
 
           python3 - <<'PY'

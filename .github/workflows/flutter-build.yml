@@ -32,6 +32,14 @@ on:
         description: "Windows MSI revision for repeated development builds"
         type: string
         default: "0"
+      build-macos:
+        description: "Build macOS targets"
+        type: boolean
+        default: true
+      build-linux:
+        description: "Build Linux targets"
+        type: boolean
+        default: true
 
 env:
   # Keep 1.75 on desktop Flutter/Windows (ABI / historical constraints from upstream).
@@ -522,6 +530,7 @@ jobs:
       # GitHub Release is published only by betterdesk-desktop-release.yml.
 
   build-for-macOS:
+    if: ${{ inputs.build-macos }}
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -780,6 +789,7 @@ jobs:
           done
 
   build-rustdesk-linux:
+    if: ${{ inputs.build-linux }}
     needs: [generate-bridge]
     name: build rustdesk linux ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.on }}
