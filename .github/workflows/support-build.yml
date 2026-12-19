@@ -67,11 +67,15 @@ jobs:
           mkdir -p out
 
           for arch in x86_64 aarch64; do
-            src="$(find "raw/windows" -type d -path "*desktop-rustdesk-unsigned-windows-${arch}/rustdesk" -print -quit)"
-            if [ -z "${src}" ]; then
-              src="$(find "raw/windows" -type d -path "*rustdesk-unsigned-windows-${arch}/rustdesk" -print -quit)"
+            src="raw/windows/desktop-rustdesk-unsigned-windows-${arch}"
+
+            if [ ! -d "${src}" ]; then
+              echo "Windows artifact directory not found: ${src}" >&2
+              echo "Available directories:" >&2
+              find raw/windows -maxdepth 3 -type d -print >&2
+              exit 1
             fi
-            test -n "${src}"
+
             mkdir -p "stage/windows-${arch}"
             cp -a "${src}/." "stage/windows-${arch}/"
             if find "stage/windows-${arch}" -iname custom.txt -o -name .custom-txt-here | grep -q .; then
